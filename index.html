@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ojas - Focus & Global Notes Hub</title>
+  <title>Ojas - Custom Focus & Global Notes Hub</title>
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="apple-touch-icon" href="logo.png" />
   <style>
@@ -46,15 +46,42 @@
       border-radius: 20px; padding: 22px;
       box-shadow: 0 8px 25px rgba(0,0,0,0.4);
     }
+
+    /* Custom Timer Controls */
     .timer-box { text-align: center; }
-    .time { font-size: 3.5rem; font-weight: bold; margin: 16px 0; }
-    .btn-group { display: flex; gap: 10px; justify-content: center; }
+    .presets { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; }
+    .preset-btn {
+      background: rgba(167, 139, 250, 0.2);
+      color: #ddd6fe;
+      border: 1px solid rgba(167, 139, 250, 0.4);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .custom-input-row {
+      display: flex; gap: 8px; justify-content: center; margin-bottom: 10px;
+    }
+    .custom-min {
+      width: 110px; padding: 7px 10px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(0,0,0,0.35); color: white; font-size: 0.85rem; text-align: center;
+    }
+    .set-btn {
+      background: #6366f1; color: white; border: none;
+      padding: 7px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+    .time { font-size: 3.5rem; font-weight: bold; margin: 14px 0; }
+    .btn-group { display: flex; gap: 8px; justify-content: center; }
     button.action {
-      border: none; padding: 10px 22px; border-radius: 10px;
-      font-size: 0.95rem; font-weight: 600; cursor: pointer;
+      border: none; padding: 10px 18px; border-radius: 10px;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer;
     }
     .start { background: #8b5cf6; color: white; }
+    .pause { background: #475569; color: white; }
     .reset { background: #ef4444; color: white; }
+
+    /* Library & Notes */
     input.search {
       width: 100%; padding: 10px 14px; border-radius: 12px;
       border: 1px solid rgba(255,255,255,0.2);
@@ -98,20 +125,32 @@
       <button class="tab-btn" onclick="switchTab('mynotes', this)">✍️ My Notes</button>
     </div>
 
+    <!-- Custom Timer Section -->
     <div id="timer" class="section active card timer-box">
-      <p style="color:#cbd5e1; font-size:0.85rem;">Deep Focus Session</p>
+      <div class="presets">
+        <button class="preset-btn" onclick="setMinutes(15)">15 min</button>
+        <button class="preset-btn" onclick="setMinutes(25)">25 min</button>
+        <button class="preset-btn" onclick="setMinutes(50)">50 min</button>
+      </div>
+      <div class="custom-input-row">
+        <input type="number" id="customMinInput" class="custom-min" min="1" max="300" placeholder="Custom mins" />
+        <button class="set-btn" onclick="applyCustomMinutes()">Set</button>
+      </div>
       <div class="time" id="t">25:00</div>
       <div class="btn-group">
         <button class="action start" onclick="start()">Start</button>
+        <button class="action pause" onclick="pause()">Pause</button>
         <button class="action reset" onclick="reset()">Reset</button>
       </div>
     </div>
 
+    <!-- Ojas Notes Library -->
     <div id="library" class="section card">
       <input type="text" class="search" id="searchInput" onkeyup="filterLibrary()" placeholder="🔍 Search notes (e.g. Science, Focus, English)..." />
       <div id="libraryList"></div>
     </div>
 
+    <!-- Personal Notes -->
     <div id="mynotes" class="section card">
       <textarea id="noteInput" placeholder="Write your personal study notes here..."></textarea>
       <button class="action save-btn" onclick="addNote()">+ Save My Note</button>
@@ -127,22 +166,59 @@
       btn.classList.add('active');
     }
 
-    let sec = 1500, timer = null;
+    // Custom Timer JavaScript
+    let defaultSec = 25 * 60;
+    let sec = defaultSec;
+    let timer = null;
+
     function show() {
-      let m = Math.floor(sec / 60), s = sec % 60;
-      document.getElementById('t').innerText = (m<10?'0':'')+m + ':' + (s<10?'0':'')+s;
-    }
-    function start() {
-      if (timer) return;
-      timer = setInterval(() => {
-        if (sec > 0) { sec--; show(); }
-        else { clearInterval(timer); timer = null; alert("🎉 Session Complete!"); }
-      }, 1000);
-    }
-    function reset() {
-      clearInterval(timer); timer = null; sec = 1500; show();
+      let m = Math.floor(sec / 60);
+      let s = sec % 60;
+      document.getElementById('t').innerText = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
     }
 
+    function setMinutes(mins) {
+      pause();
+      defaultSec = mins * 60;
+      sec = defaultSec;
+      show();
+    }
+
+    function applyCustomMinutes() {
+      const val = parseInt(document.getElementById('customMinInput').value);
+      if (!val || val <= 0) {
+        alert("Please enter valid minutes (e.g. 10, 30, 60)");
+        return;
+      }
+      setMinutes(val);
+      document.getElementById('customMinInput').value = '';
+    }
+
+    function start() {
+      if (timer !== null) return;
+      timer = setInterval(() => {
+        if (sec > 0) {
+          sec--;
+          show();
+        } else {
+          pause();
+          alert("🎉 Focus Session Complete! Great job!");
+        }
+      }, 1000);
+    }
+
+    function pause() {
+      clearInterval(timer);
+      timer = null;
+    }
+
+    function reset() {
+      pause();
+      sec = defaultSec;
+      show();
+    }
+
+    // Ojas Notes Library
     const libraryData = [
       {
         category: "Productivity • Global",
@@ -188,34 +264,7 @@
       );
       renderLibrary(filtered);
     }
-    renderLibrary(libraryData);
 
-    let notes = JSON.parse(localStorage.getItem('ojasUserNotes')) || [];
-    function renderNotes() {
-      const list = document.getElementById('noteList');
-      list.innerHTML = '';
-      notes.forEach((n, index) => {
-        list.innerHTML += `
-          <div class="note-item">
-            <span>${n}</span>
-            <button class="del-btn" onclick="deleteNote(${index})">X</button>
-          </div>`;
-      });
-    }
-    function addNote() {
-      const input = document.getElementById('noteInput');
-      if (!input.value.trim()) return;
-      notes.unshift(input.value.trim());
-      localStorage.setItem('ojasUserNotes', JSON.stringify(notes));
-      input.value = '';
-      renderNotes();
-    }
-    function deleteNote(index) {
-      notes.splice(index, 1);
-      localStorage.setItem('ojasUserNotes', JSON.stringify(notes));
-      renderNotes();
-    }
-    renderNotes();
-  </script>
-</body>
-</html>
+    
+
+    
